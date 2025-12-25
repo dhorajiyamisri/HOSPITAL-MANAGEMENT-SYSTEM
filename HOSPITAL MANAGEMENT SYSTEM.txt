@@ -1,0 +1,175 @@
+                                HOSPITAL MANAGEMENT SYSTEM
+
+
+--Database & Tables:-
+CREATE DATABASE Hospital_Management_System;
+
+--Patients Table:-
+
+CREATE TABLE Patients (
+patient_id INT PRIMARY KEY,
+name VARCHAR(100),
+dob DATE,gender VARCHAR(10),
+phone_number VARCHAR(15),
+email VARCHAR(100),
+address VARCHAR(200),
+registration_date DATE
+);
+
+--Doctors Table:-
+
+CREATE TABLE Doctors (
+doctor_id INT PRIMARY KEY,
+name VARCHAR(100),
+specialization VARCHAR(100),
+phone_number VARCHAR(15),
+email VARCHAR(100),
+available_days VARCHAR(50),
+consultation_fee DECIMAL(10,2)
+);
+
+--Appointments:-
+
+CREATE TABLE Appointments (
+appointment_id INT PRIMARY KEY,
+patient_id INT,doctor_id INT,
+appointment_date DATE,
+status ENUM('Scheduled','Completed','cancelled'),
+FOREIGN KEY(patient_id) REFERENCES Patients(patient_id),
+FOREIGN KEY(doctor_id) REFERENCES Doctors(doctor_id)
+);
+
+--Medical_Records:-
+
+CREATE TABLE Medical_Records (
+record_id INT PRIMARY KEY,
+patient_id INT,
+doctor_id INT,
+diagnosis TEXT,
+prescription TEXT,
+treatment_date DATE,
+FOREIGN KEY(patient_id) REFERENCES Patients(patient_id),
+FOREIGN KEY(doctor_id) REFERENCES Doctors(doctor_id)
+);
+
+--Billing Table:-
+
+CREATE TABLE Billing (
+invoice_id INT PRIMARY KEY,
+patient_id INT,
+appointment_id INT,
+amount DECIMAL(10,2),
+payment_status ENUM('Paid','Pending','Cancelled'),
+payment_date DATE,
+FOREIGN KEY(patient_id) REFERENCES Patients(patient_id),
+FOREIGN KEY(appointment_id) REFERENCES Appointments(appointment_id));
+
+--Departments Table:-
+CREATE TABLE Departments (
+department_id INT PRIMARY KEY,
+department_name VARCHAR(100)
+);
+
+--Doctor_Department Table:-
+CREATE TABLE Doctor_Department (
+doctor_id INT,
+department_id INT,
+FOREIGN KEY(doctor_id) REFERENCES Doctors(doctor_id),
+FOREIGN KEY(department_id) REFERENCES Departments(department_id)
+);
+
+TASKS & FUNCTIONALITIES:-
+
+(1) IMPLEMENT CRUD OPERATIONS(LOW WEIGHTAGE)
+
+--Insert new patients,doctors,and appointment into the database.
+
+INSERT INTO Patients VALUES (1,'Amit','1998-05-10','Male','9876543210','amit@gmail.com','Ahmedabad','2024-01-01');
+
+--update patient details when they change addresses.
+
+UPDATE Patients SET address='Surat' WHERE patient_id=1;
+
+--delet cancelled apoointments older than 6 months.
+
+DELETE FROM Appointments WHERE status='Cancelled' AND appointment_date < DATE_SUB(CURDATE(),INTERVAL 6 MONTH);
+
+
+(2)USE SQL CLAUSES
+
+WHERE / LIMIT
+
+SELECT * FROM Patients WHERE registration_date >= DATE_SUB(CURDATE(),INTERVAL 1 YEAR);
+
+SELECT patient_id,SUM(amount) total FROM Billing GROUP BY patient_id ORDER BY total DESC LIMIT 5;
+
+SELECT * FROM Doctors WHERE consultation_fee > 1000;
+
+(3)AND / OR / NOT
+
+SELECT * FROM Appointments WHERE status='Scheduled' AND doctor_id=3;
+
+SELECT * FROM Doctors WHERE specialization='Cardiology' OR specialization='Neurology';
+
+SELECT * FROM Patients WHERE patient_id NOT IN (SELECT patient_id FROM Appointments WHERE appointment_date >= DATE_SUB(CURDATE(),INTERVAL 1 YEAR));
+
+(4)ORDER BY / GROUP BY
+
+SELECT * FROM Doctors ORDER BY specialization;
+
+SELECT doctor_id,COUNT(patient_id) FROM Appointments GROUP BY doctor_id;
+
+SELECT d.department_name,SUM(b.amount) FROM Billing b JOIN Appointments a ON b.appointment_id=a.appointment_id JOIN Doctors doc ON a.doctor_id=doc.doctor_id JOIN Doctor_Department dd ON doc.doctor_id=dd.doctor_id JOIN Departments d ON dd.department_id=d.department_id GROUP BY d.department_name;
+
+(5)use AGGREGATE functions
+SELECT SUM(amount) FROM Billing;
+
+SELECT doctor_id,COUNT(*) FROM Appointments GROUP BY doctor_id ORDER BY COUNT(*) DESC LIMIT 1;
+
+SELECT AVG(consultation_fee) FROM Doctors;
+
+(6) Primary & Foreign Keys
+ALTER TABLE Appointments ADD FOREIGN KEY(patient_id) REFERENCES Patients(patient_id);
+
+ALTER TABLE Billing ADD FOREIGN KEY(appointment_id) REFERENCES Appointments(appointment_id);
+
+(7) JOINS
+SELECT a.* FROM Appointments a INNER JOIN Doctors d ON a.doctor_id=d.doctor_id WHERE d.specialization='Cardiology';
+
+SELECT d.doctor_id,a.appointment_id FROM Doctors d LEFT JOIN Appointments a ON d.doctor_id=a.doctor_id;
+
+SELECT p.patient_id,a.appointment_id FROM Patients p LEFT JOIN Appointments a ON p.patient_id=a.patient_id UNION SELECT p.patient_id,a.appointment_id FROM Patients p RIGHT JOIN Appointments a ON p.patient_id=a.patient_id;
+
+(8) Subqueries
+SELECT * FROM Doctors WHERE doctor_id IN (SELECT doctor_id FROM Appointments GROUP BY doctor_id HAVING COUNT(*)>50);
+
+SELECT * FROM Patients WHERE patient_id=(SELECT patient_id FROM Medical_Records GROUP BY patient_id ORDER BY COUNT(*) DESC LIMIT 1);
+
+SELECT * FROM Appointments WHERE doctor_id IN (SELECT doctor_id FROM Doctors WHERE specialization='Dermatology');
+
+(9)Date & Time Functions
+SELECT MONTH(appointment_date),COUNT(*) FROM Appointments GROUP BY MONTH(appointment_date);
+
+SELECT DATEDIFF(discharge_date,admission_date) FROM Admissions;
+
+SELECT DATE_FORMAT(treatment_date,'%d-%m-%Y') FROM Medical_Records;
+
+(10)string functions
+SELECT UPPER(name) FROM Patients;
+
+SELECT IFNULL(phone_number,'Not Available') FROM Doctors;
+
+(11) Window Functions
+SELECT doctor_id,COUNT(*) patients,RANK() OVER(ORDER BY COUNT(*) DESC) FROM Appointments GROUP BY doctor_id;
+
+SELECT payment_date,SUM(amount) OVER(ORDER BY payment_date) FROM Billing;
+
+SELECT appointment_date,COUNT(*) OVER(ORDER BY appointment_date) FROM Appointments;
+
+(12)CASE Expressions
+SELECT patient_id,CASE WHEN COUNT(record_id)>5 THEN 'High' WHEN COUNT(record_id) BETWEEN 3 AND 5 THEN 'Medium' ELSE 'Low' END risk FROM Medical_Records GROUP BY patient_id;
+
+SELECT doctor_id,CASE WHEN experience>15 THEN 'Senior' WHEN experience BETWEEN 5 AND 15 THEN 'Mid-Level' ELSE 'Junior' END FROM Doctors;
+
+
+
